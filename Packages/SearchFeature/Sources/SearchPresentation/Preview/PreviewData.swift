@@ -3,9 +3,9 @@ import Foundation
 import SearchDomain
 
 nonisolated struct PreviewSearchSongsUseCase: SearchSongsUseCase {
-    let result: Result<[Song], any Error>
+    let result: Result<SongPage, any Error>
 
-    func execute(term: String) async throws -> [Song] {
+    func execute(term: String, page: Int) async throws -> SongPage {
         try result.get()
     }
 }

@@ -54,10 +54,15 @@ public struct SearchView: View {
                 }
                 .buttonStyle(.borderedProminent)
             }
-        case .loaded(let songs):
-            List(songs) { song in
-                NavigationLink(value: song) {
-                    SongRow(song: song)
+        case .loaded(let results):
+            List {
+                ForEach(results.songs) { song in
+                    NavigationLink(value: song) {
+                        SongRow(song: song)
+                    }
+                }
+                PaginationFooter(pagination: results.pagination) {
+                    viewModel.loadNextPage()
                 }
             }
             .listStyle(.plain)
@@ -67,7 +72,7 @@ public struct SearchView: View {
 
 #if DEBUG
 #Preview("Results") {
-    SearchView(viewModel: SearchViewModel(searchSongs: PreviewSearchSongsUseCase(result: .success(Song.previewSamples))))
+    SearchView(viewModel: SearchViewModel(searchSongs: PreviewSearchSongsUseCase(result: .success(SongPage(songs: Song.previewSamples, hasMore: false)))))
 }
 
 #Preview("Error") {

@@ -1,54 +1,68 @@
 import SearchDomain
 
-/// Test double that can hold a search in flight until the test decides to release it,
-/// which makes the ordering of concurrent searches deterministic.
+/// Test double that can hold a request in flight until the test decides to release it,
+/// which makes the ordering of concurrent requests deterministic.
 actor SearchSongsUseCaseStub: SearchSongsUseCase {
-    private var results: [String: Result<[Song], any Error>] = [:]
-    private var heldTerms: Set<String> = []
-    private var pendingReleases: [String: CheckedContinuation<Void, Never>] = [:]
-    private let startedContinuation: AsyncStream<String>.Continuation
+    struct Request: Hashable {
+        let term: String
+        let page: Int
+    }
 
-    private(set) var executedTerms: [String] = []
+    private var results: [Request: Result<SongPage, any Error>] = [:]
+    private var heldRequests: Set<Request> = []
+    private var pendingReleases: [Request: CheckedContinuation<Void, Never>] = [:]
+    private let startedContinuation: AsyncStream<Request>.Continuation
 
-    /// Emits each term as soon as its search has started (and, if held, is suspended).
-    nonisolated let startedSearches: AsyncStream<String>
+    private(set) var executedRequests: [Request] = []
+
+    var executedTerms: [String] { executedRequests.map(\.term) }
+
+    /// Emits each request as soon as it has started (and, if held, is suspended).
+    nonisolated let startedRequests: AsyncStream<Request>
 
     init() {
-        (startedSearches, startedContinuation) = AsyncStream.makeStream()
+        (startedRequests, startedContinuation) = AsyncStream.makeStream()
     }
 
-    func setResult(_ result: Result<[Song], any Error>, for term: String) {
-        results[term] = result
+    func setResult(_ result: Result<SongPage, any Error>, for term: String, page: Int = 0) {
+        results[Request(term: term, page: page)] = result
     }
 
-    /// The next search for `term` will not finish until `release(_:)` is called.
+    /// The next request for `term` and `page` will not finish until `release(_:page:)` is called.
     /// It deliberately ignores cancellation, like a response that arrives late.
-    func hold(_ term: String) {
-        heldTerms.insert(term)
+    func hold(_ term: String, page: Int = 0) {
+        heldRequests.insert(Request(term: term, page: page))
     }
 
-    func release(_ term: String) {
-        pendingReleases.removeValue(forKey: term)?.resume()
+    func release(_ term: String, page: Int = 0) {
+        pendingReleases.removeValue(forKey: Request(term: term, page: page))?.resume()
     }
 
-    func execute(term: String) async throws -> [Song] {
-        executedTerms.append(term)
+    func execute(term: String, page: Int) async throws -> SongPage {
+        let request = Request(term: term, page: page)
+        executedRequests.append(request)
 
-        if heldTerms.contains(term) {
+        if heldRequests.contains(request) {
             await withCheckedContinuation { continuation in
-                pendingReleases[term] = continuation
-                startedContinuation.yield(term)
+                pendingReleases[request] = continuation
+                startedContinuation.yield(request)
             }
         } else {
-            startedContinuation.yield(term)
+            startedContinuation.yield(request)
         }
 
-        return try results[term, default: .success([])].get()
+        return try results[request, default: .success(.empty)].get()
     }
 }
 
 extension Song {
     static func stub(id: Int, title: String = "Song") -> Song {
         Song(id: id, title: title, artistName: "Artist")
+    }
+}
+
+extension SongPage {
+    static func stub(ids: ClosedRange<Int>, hasMore: Bool = false) -> SongPage {
+        SongPage(songs: ids.map { Song.stub(id: $0) }, hasMore: hasMore)
     }
 }

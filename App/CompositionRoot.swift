@@ -9,7 +9,7 @@ enum CompositionRoot {
     static func makeSearchViewModel() -> SearchViewModel {
         let repository = DefaultSongRepository(
             remoteDataSource: ITunesSongRemoteDataSource(httpClient: URLSessionHTTPClient()),
-            cache: InMemoryExpiringCache<String, [Song]>(timeToLive: searchCacheTimeToLive)
+            cache: InMemoryExpiringCache<SongSearchCacheKey, SongPage>(timeToLive: searchCacheTimeToLive)
         )
         let searchSongs = DefaultSearchSongsUseCase(repository: repository)
         return SearchViewModel(searchSongs: searchSongs)

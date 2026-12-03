@@ -2,21 +2,25 @@ public import Foundation
 
 /// iTunes Search API: https://performance-partners.apple.com/search-api
 public struct ITunesSearchEndpoint: Sendable {
+    /// The API never returns more than 200 results for a search.
+    public static let maximumResultCount = 200
+
     public let baseURL: URL
     public let countryCode: String
-    public let resultLimit: Int
+    public let pageSize: Int
 
     public init(
         baseURL: URL = URL(string: "https://itunes.apple.com")!,
         countryCode: String = "ES",
-        resultLimit: Int = 50
+        pageSize: Int = 50
     ) {
+        precondition(pageSize > 0, "The page size must be positive")
         self.baseURL = baseURL
         self.countryCode = countryCode
-        self.resultLimit = resultLimit
+        self.pageSize = pageSize
     }
 
-    func searchSongsRequest(term: String) -> URLRequest {
+    func searchSongsRequest(term: String, limit: Int) -> URLRequest {
         let url = baseURL
             .appending(path: "search")
             .appending(queryItems: [
@@ -24,7 +28,7 @@ public struct ITunesSearchEndpoint: Sendable {
                 URLQueryItem(name: "media", value: "music"),
                 URLQueryItem(name: "entity", value: "song"),
                 URLQueryItem(name: "country", value: countryCode),
-                URLQueryItem(name: "limit", value: String(resultLimit))
+                URLQueryItem(name: "limit", value: String(limit))
             ])
         var request = URLRequest(url: url)
         request.httpMethod = "GET"

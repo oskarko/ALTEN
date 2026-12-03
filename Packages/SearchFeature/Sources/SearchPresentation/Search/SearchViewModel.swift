@@ -8,7 +8,7 @@ public final class SearchViewModel {
     public enum State: Equatable {
         case idle
         case loading
-        case loaded([Song])
+        case loaded(SearchResults)
         case empty(term: String)
         case failed(message: String)
     }
@@ -24,6 +24,7 @@ public final class SearchViewModel {
 
     @ObservationIgnored private let searchSongs: any SearchSongsUseCase
     @ObservationIgnored private let debounceInterval: Duration
+    /// The search or next page request in flight, if any.
     @ObservationIgnored private(set) var searchTask: Task<Void, Never>?
 
     public init(searchSongs: any SearchSongsUseCase, debounceInterval: Duration = .milliseconds(300)) {
@@ -44,7 +45,32 @@ public final class SearchViewModel {
         startSearch(debounced: false)
     }
 
-    /// Only one search is alive at a time: starting a new one cancels the previous
+    /// Appends the next page of the current results. Safe to call repeatedly:
+    /// it does nothing while a page is loading or once every page is shown.
+    public func loadNextPage() {
+        guard case .loaded(var results) = state, results.pagination.canRequestNextPage else { return }
+
+        results.pagination = .loading
+        state = .loaded(results)
+
+        let term = results.term
+        let page = results.nextPage
+        // Shares the task slot with searches, so a new search also cancels this request.
+        searchTask = Task(name: "Song search, page \(page)") { [weak self, searchSongs] in
+            do {
+                let songPage = try await searchSongs.execute(term: term, page: page)
+                try Task.checkCancellation()
+                self?.append(songPage, term: term)
+            } catch is CancellationError {
+                // Superseded by a newer search: nothing to show.
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.setPagination(.failed, term: term)
+            }
+        }
+    }
+
+    /// Only one request is alive at a time: starting a new search cancels the previous
     /// task, which also cancels its network request.
     private func startSearch(debounced: Bool) {
         searchTask?.cancel()
@@ -66,12 +92,14 @@ public final class SearchViewModel {
                 }
                 try Task.checkCancellation()
 
-                let songs = try await searchSongs.execute(term: searchQuery.term)
+                let songPage = try await searchSongs.execute(term: searchQuery.term, page: 0)
 
                 // A cancelled task may still get a response (e.g. from cache or a
                 // request that finished just in time); it must never reach the UI.
                 try Task.checkCancellation()
-                self?.state = songs.isEmpty ? .empty(term: searchQuery.term) : .loaded(songs)
+                self?.state = songPage.songs.isEmpty
+                    ? .empty(term: searchQuery.term)
+                    : .loaded(SearchResults(term: searchQuery.term, firstPage: songPage))
             } catch is CancellationError {
                 // Superseded by a newer search: nothing to show.
             } catch {
@@ -79,6 +107,18 @@ public final class SearchViewModel {
                 self?.state = .failed(message: Self.message(for: error))
             }
         }
+    }
+
+    private func append(_ songPage: SongPage, term: String) {
+        guard case .loaded(var results) = state, results.term == term else { return }
+        results.append(songPage)
+        state = .loaded(results)
+    }
+
+    private func setPagination(_ pagination: SearchResults.Pagination, term: String) {
+        guard case .loaded(var results) = state, results.term == term else { return }
+        results.pagination = pagination
+        state = .loaded(results)
     }
 
     private static func message(for error: any Error) -> String {

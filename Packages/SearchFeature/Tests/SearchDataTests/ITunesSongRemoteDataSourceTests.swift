@@ -5,22 +5,30 @@ import Testing
 
 @Suite("ITunesSongRemoteDataSource", .tags(.networking))
 struct ITunesSongRemoteDataSourceTests {
+    /// The fixture holds three items: two complete songs and one without an id.
+    private func makeSUT(pageSize: Int = 50) throws -> (sut: ITunesSongRemoteDataSource, httpClient: HTTPClientSpy) {
+        let httpClient = HTTPClientSpy(statusCode: 200, data: try Fixtures.searchSongsResponse())
+        let endpoint = ITunesSearchEndpoint(countryCode: "ES", pageSize: pageSize)
+        return (ITunesSongRemoteDataSource(httpClient: httpClient, endpoint: endpoint), httpClient)
+    }
+
+    private func queryItems(of request: URLRequest?) throws -> [String: String?] {
+        let url = try #require(request?.url)
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        return Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value) })
+    }
+
     @Test
     func `Builds the search request with the expected parameters`() async throws {
-        let httpClient = HTTPClientSpy(statusCode: 200, data: try Fixtures.searchSongsResponse())
-        let endpoint = ITunesSearchEndpoint(countryCode: "ES", resultLimit: 25)
-        let sut = ITunesSongRemoteDataSource(httpClient: httpClient, endpoint: endpoint)
+        let (sut, httpClient) = try makeSUT(pageSize: 25)
 
-        _ = try await sut.searchSongs(term: "daft punk")
+        _ = try await sut.searchSongs(term: "daft punk", page: 0)
 
         let request = try #require(await httpClient.requests.first)
-        let url = try #require(request.url)
-        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
-        let queryItems = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value) })
-
+        let queryItems = try queryItems(of: request)
         #expect(request.httpMethod == "GET")
-        #expect(components.host == "itunes.apple.com")
-        #expect(components.path == "/search")
+        #expect(request.url?.host() == "itunes.apple.com")
+        #expect(request.url?.path() == "/search")
         #expect(queryItems["term"] == "daft punk")
         #expect(queryItems["media"] == "music")
         #expect(queryItems["entity"] == "song")
@@ -30,20 +38,18 @@ struct ITunesSongRemoteDataSourceTests {
 
     @Test
     func `Decodes the response and discards incomplete items`() async throws {
-        let httpClient = HTTPClientSpy(statusCode: 200, data: try Fixtures.searchSongsResponse())
-        let sut = ITunesSongRemoteDataSource(httpClient: httpClient)
+        let (sut, _) = try makeSUT()
 
-        let songs = try await sut.searchSongs(term: "bohemian rhapsody")
+        let page = try await sut.searchSongs(term: "bohemian rhapsody", page: 0)
 
-        #expect(songs.map(\.id) == [6781027645, 1139338814])
+        #expect(page.songs.map(\.id) == [6781027645, 1139338814])
     }
 
     @Test
     func `Maps every field of a complete item`() async throws {
-        let httpClient = HTTPClientSpy(statusCode: 200, data: try Fixtures.searchSongsResponse())
-        let sut = ITunesSongRemoteDataSource(httpClient: httpClient)
+        let (sut, _) = try makeSUT()
 
-        let song = try #require(try await sut.searchSongs(term: "bohemian rhapsody").first)
+        let song = try #require(try await sut.searchSongs(term: "bohemian rhapsody", page: 0).songs.first)
 
         #expect(song.title == "Bohemian Rhapsody")
         #expect(song.artistName == "Queen")
@@ -59,10 +65,9 @@ struct ITunesSongRemoteDataSourceTests {
 
     @Test
     func `Optional data that is missing or invalid is left empty`() async throws {
-        let httpClient = HTTPClientSpy(statusCode: 200, data: try Fixtures.searchSongsResponse())
-        let sut = ITunesSongRemoteDataSource(httpClient: httpClient)
+        let (sut, _) = try makeSUT()
 
-        let song = try #require(try await sut.searchSongs(term: "bohemian rhapsody").last)
+        let song = try #require(try await sut.searchSongs(term: "bohemian rhapsody", page: 0).songs.last)
 
         #expect(song.price == nil)
         #expect(song.releaseDate == nil)
@@ -70,12 +75,74 @@ struct ITunesSongRemoteDataSourceTests {
         #expect(song.duration == nil)
     }
 
+    // MARK: - Pagination
+
+    @Test(arguments: [(0, "50"), (1, "100"), (3, "200")])
+    func `Each page asks for every result up to its end`(page: Int, expectedLimit: String) async throws {
+        let (sut, httpClient) = try makeSUT()
+
+        _ = try await sut.searchSongs(term: "queen", page: page)
+
+        #expect(try queryItems(of: await httpClient.requests.first)["limit"] == expectedLimit)
+    }
+
+    @Test
+    func `A later page only returns the results after the previous pages`() async throws {
+        let (sut, _) = try makeSUT(pageSize: 1)
+
+        let page = try await sut.searchSongs(term: "queen", page: 1)
+
+        #expect(page.songs.map(\.id) == [1139338814])
+    }
+
+    @Test
+    func `A full response means there may be more results`() async throws {
+        let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: 200, data: Fixtures.searchSongsResponse(count: 50)))
+
+        let page = try await sut.searchSongs(term: "queen", page: 0)
+
+        #expect(page.songs.count == 50)
+        #expect(page.hasMore)
+    }
+
+    @Test
+    func `A short response is the last page`() async throws {
+        let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: 200, data: Fixtures.searchSongsResponse(count: 80)))
+
+        let page = try await sut.searchSongs(term: "queen", page: 1)
+
+        #expect(page.songs.map(\.id) == Array(51...80))
+        #expect(!page.hasMore)
+    }
+
+    @Test
+    func `The page that reaches the API maximum is the last one`() async throws {
+        let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: 200, data: Fixtures.searchSongsResponse(count: 200)))
+
+        let page = try await sut.searchSongs(term: "queen", page: 3)
+
+        #expect(page.songs.map(\.id) == Array(151...200))
+        #expect(!page.hasMore)
+    }
+
+    @Test
+    func `Pages beyond the API maximum are empty and make no request`() async throws {
+        let (sut, httpClient) = try makeSUT()
+
+        let page = try await sut.searchSongs(term: "queen", page: 4)
+
+        #expect(page == .empty)
+        #expect(await httpClient.requests.isEmpty)
+    }
+
+    // MARK: - Errors
+
     @Test(arguments: [400, 403, 404, 500, 503])
     func `A non successful status code throws`(statusCode: Int) async {
         let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: statusCode, data: Data()))
 
         await #expect(throws: HTTPError.unacceptableStatusCode(statusCode)) {
-            try await sut.searchSongs(term: "queen")
+            try await sut.searchSongs(term: "queen", page: 0)
         }
     }
 
@@ -84,7 +151,7 @@ struct ITunesSongRemoteDataSourceTests {
         let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: 200, data: Data("{}".utf8)))
 
         await #expect(throws: DecodingError.self) {
-            try await sut.searchSongs(term: "queen")
+            try await sut.searchSongs(term: "queen", page: 0)
         }
     }
 }

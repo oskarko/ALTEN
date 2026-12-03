@@ -1,8 +1,8 @@
 import Foundation
 public import SearchDomain
 
-/// Cache-aside repository: a valid cached result is returned without touching the
-/// network; otherwise the result is fetched, stored and returned.
+/// Cache-aside repository: a valid cached page is returned without touching the
+/// network; otherwise the page is fetched, stored and returned.
 public struct DefaultSongRepository: SongRepository {
     private let remoteDataSource: any SongRemoteDataSource
     private let cache: any SongSearchCache
@@ -12,22 +12,21 @@ public struct DefaultSongRepository: SongRepository {
         self.cache = cache
     }
 
-    public func searchSongs(matching query: SearchQuery) async throws -> [Song] {
-        // The API is case insensitive, so "Queen" and "queen" share the same entry.
-        let cacheKey = query.term.lowercased()
+    public func searchSongs(matching query: SearchQuery, page: Int) async throws -> SongPage {
+        let cacheKey = SongSearchCacheKey(query: query, page: page)
 
-        if let cachedSongs = await cache.songs(forKey: cacheKey) {
-            return cachedSongs
+        if let cachedPage = await cache.page(forKey: cacheKey) {
+            return cachedPage
         }
 
-        let songs = try await fetchSongs(term: query.term)
-        await cache.setSongs(songs, forKey: cacheKey)
-        return songs
+        let fetchedPage = try await fetchPage(term: query.term, page: page)
+        await cache.setPage(fetchedPage, forKey: cacheKey)
+        return fetchedPage
     }
 
-    private func fetchSongs(term: String) async throws -> [Song] {
+    private func fetchPage(term: String, page: Int) async throws -> SongPage {
         do {
-            return try await remoteDataSource.searchSongs(term: term)
+            return try await remoteDataSource.searchSongs(term: term, page: page)
         } catch let error as CancellationError {
             throw error
         } catch is URLError {

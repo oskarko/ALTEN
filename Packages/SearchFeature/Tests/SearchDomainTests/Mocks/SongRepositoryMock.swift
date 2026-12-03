@@ -1,15 +1,20 @@
 import SearchDomain
 
 actor SongRepositoryMock: SongRepository {
-    private let result: Result<[Song], any Error>
-    private(set) var receivedQueries: [SearchQuery] = []
+    struct Request: Equatable {
+        let term: String
+        let page: Int
+    }
 
-    init(result: Result<[Song], any Error> = .success([])) {
+    private let result: Result<SongPage, any Error>
+    private(set) var receivedRequests: [Request] = []
+
+    init(result: Result<SongPage, any Error> = .success(.empty)) {
         self.result = result
     }
 
-    func searchSongs(matching query: SearchQuery) async throws -> [Song] {
-        receivedQueries.append(query)
+    func searchSongs(matching query: SearchQuery, page: Int) async throws -> SongPage {
+        receivedRequests.append(Request(term: query.term, page: page))
         return try result.get()
     }
 }
