@@ -29,12 +29,26 @@ public struct DefaultSongRepository: SongRepository {
             return try await remoteDataSource.searchSongs(term: term, page: page)
         } catch let error as CancellationError {
             throw error
-        } catch is URLError {
+        } catch let error as URLError where Self.connectivityErrorCodes.contains(error.code) {
             throw SongSearchError.connectivity
-        } catch is HTTPError {
+        } catch is URLError, is HTTPError {
             throw SongSearchError.serviceUnavailable
         } catch {
             throw SongSearchError.invalidResponse
         }
     }
+
+    /// Errors the user can fix by checking their connection. Any other `URLError`
+    /// (TLS, unexpected response…) is a problem on the service's side.
+    private static let connectivityErrorCodes: Set<URLError.Code> = [
+        .notConnectedToInternet,
+        .networkConnectionLost,
+        .timedOut,
+        .cannotFindHost,
+        .cannotConnectToHost,
+        .dnsLookupFailed,
+        .dataNotAllowed,
+        .internationalRoamingOff,
+        .callIsActive
+    ]
 }

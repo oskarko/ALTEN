@@ -133,6 +133,9 @@ struct DefaultSongRepositoryTests {
         arguments: [
             (URLError(.notConnectedToInternet) as any Error, SongSearchError.connectivity),
             (URLError(.timedOut) as any Error, SongSearchError.connectivity),
+            (URLError(.networkConnectionLost) as any Error, SongSearchError.connectivity),
+            (URLError(.secureConnectionFailed) as any Error, SongSearchError.serviceUnavailable),
+            (URLError(.badServerResponse) as any Error, SongSearchError.serviceUnavailable),
             (DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "")) as any Error, SongSearchError.invalidResponse)
         ]
     )
