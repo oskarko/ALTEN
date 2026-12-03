@@ -2,16 +2,21 @@ import SearchDomain
 import SwiftUI
 
 struct SongDetailView: View {
-    private let viewData: SongDetailViewData
+    private let song: Song
+    @Environment(\.locale) private var locale
 
     init(song: Song) {
-        viewData = SongDetailViewData(song: song)
+        self.song = song
     }
 
     var body: some View {
+        // Formatted with the environment's locale, so dates and prices follow the
+        // same language as the labels (previews and locale overrides included).
+        let viewData = SongDetailViewData(song: song, locale: locale)
+
         List {
             Section {
-                header
+                header(for: viewData)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
             }
@@ -44,7 +49,7 @@ struct SongDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var header: some View {
+    private func header(for viewData: SongDetailViewData) -> some View {
         VStack(spacing: 12) {
             ArtworkImage(url: viewData.artworkURL)
                 .aspectRatio(1, contentMode: .fit)
