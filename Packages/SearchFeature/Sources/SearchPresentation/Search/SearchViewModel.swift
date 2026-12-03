@@ -15,7 +15,8 @@ public final class SearchViewModel {
 
     public var query = "" {
         didSet {
-            guard query != oldValue else { return }
+            // Spacing changes ("queen" → "queen ") keep the current results.
+            guard SearchQuery(query) != SearchQuery(oldValue) else { return }
             startSearch(debounced: true)
         }
     }
@@ -61,9 +62,10 @@ public final class SearchViewModel {
                 let songPage = try await searchSongs.execute(term: term, page: page)
                 try Task.checkCancellation()
                 self?.append(songPage, term: term)
-            } catch is CancellationError {
-                // Superseded by a newer search: nothing to show.
             } catch {
+                // A cancelled task was superseded by a newer search: nothing to show.
+                // Any other error, a stray CancellationError included, is a failure,
+                // so the footer never stays loading forever.
                 guard !Task.isCancelled else { return }
                 self?.setPagination(.failed, term: term)
             }
@@ -97,12 +99,13 @@ public final class SearchViewModel {
                 // A cancelled task may still get a response (e.g. from cache or a
                 // request that finished just in time); it must never reach the UI.
                 try Task.checkCancellation()
-                self?.state = songPage.songs.isEmpty
+                // A first page can be empty after filtering incomplete items and
+                // still have more pages: it is only "no results" when nothing is left.
+                self?.state = songPage.songs.isEmpty && !songPage.hasMore
                     ? .empty(term: searchQuery.term)
                     : .loaded(SearchResults(term: searchQuery.term, firstPage: songPage))
-            } catch is CancellationError {
-                // Superseded by a newer search: nothing to show.
             } catch {
+                // A cancelled task was superseded by a newer search: nothing to show.
                 guard !Task.isCancelled else { return }
                 self?.state = .failed(SearchFailure(error))
             }

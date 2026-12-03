@@ -87,6 +87,41 @@ struct SearchViewModelTests {
     }
 
     @Test
+    func `Changing only the spacing keeps the current results`() async {
+        await useCase.setResult(.success(.stub(ids: 1...2)), for: "daft punk")
+        let sut = await makeSUT(showingResultsFor: "daft punk")
+
+        sut.query = "daft punk "
+        sut.query = " daft  punk "
+
+        #expect(sut.state.songIDs == [1, 2])
+        #expect(await useCase.executedTerms == ["daft punk"])
+    }
+
+    @Test
+    func `A search waits for the debounce and runs only the last query`() async {
+        await useCase.setResult(.success(.stub(ids: 1...1)), for: "queen")
+        let sut = makeSUT(debounceInterval: .milliseconds(20))
+
+        sut.query = "q"
+        sut.query = "que"
+        sut.query = "queen"
+        await sut.searchTask?.value
+
+        #expect(sut.state.songIDs == [1])
+        #expect(await useCase.executedTerms == ["queen"])
+    }
+
+    @Test(.tags(.cancellation))
+    func `A cancellation the search did not ask for is reported as a failure`() async {
+        await useCase.setResult(.failure(CancellationError()), for: "queen")
+
+        let sut = await makeSUT(showingResultsFor: "queen")
+
+        #expect(sut.state == .failed(.unknown))
+    }
+
+    @Test
     func `A blank query goes back to idle without searching`() async {
         let sut = makeSUT()
 
@@ -175,6 +210,19 @@ struct SearchViewModelTests {
         sut.loadNextPage()
         await sut.searchTask?.value
         #expect(sut.state.songIDs == [1, 2, 3])
+    }
+
+    @Test(.tags(.pagination))
+    func `A first page left empty by filtering still loads the next pages`() async {
+        await useCase.setResult(.success(SongPage(songs: [], hasMore: true)), for: "queen")
+        await useCase.setResult(.success(.stub(ids: 1...2)), for: "queen", page: 1)
+        let sut = await makeSUT(showingResultsFor: "queen")
+        #expect(sut.state.results?.pagination == .available)
+
+        sut.loadNextPage()
+        await sut.searchTask?.value
+
+        #expect(sut.state.songIDs == [1, 2])
     }
 
     @Test(.tags(.pagination))
