@@ -11,22 +11,32 @@ let swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("ImmutableWeakCaptures")
 ]
 
+/// UI code runs on the main actor unless stated otherwise.
+let uiSwiftSettings = swiftSettings + [.defaultIsolation(MainActor.self)]
+
 let package = Package(
     name: "SearchFeature",
     platforms: [.iOS(.v18)],
     products: [
         .library(name: "SearchDomain", targets: ["SearchDomain"]),
-        .library(name: "SearchData", targets: ["SearchData"])
+        .library(name: "SearchData", targets: ["SearchData"]),
+        .library(name: "SearchPresentation", targets: ["SearchPresentation"])
     ],
     targets: [
         .target(name: "SearchDomain", swiftSettings: swiftSettings),
         .target(name: "SearchData", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
+        .target(name: "SearchPresentation", dependencies: ["SearchDomain"], swiftSettings: uiSwiftSettings),
         .testTarget(name: "SearchDomainTests", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
         .testTarget(
             name: "SearchDataTests",
             dependencies: ["SearchData"],
             resources: [.process("Fixtures")],
             swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "SearchPresentationTests",
+            dependencies: ["SearchPresentation"],
+            swiftSettings: uiSwiftSettings
         )
     ]
 )
