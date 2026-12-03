@@ -1,0 +1,37 @@
+{
+  "resultCount": 3,
+  "results": [
+    {
+      "wrapperType": "track",
+      "kind": "song",
+      "trackId": 6781027645,
+      "artistName": "Queen",
+      "collectionName": "Bohemian Rhapsody (The Original Soundtrack)",
+      "trackName": "Bohemian Rhapsody",
+      "trackViewUrl": "https://music.apple.com/es/album/bohemian-rhapsody/6781027361?i=6781027645&uo=4",
+      "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/62/2e/97/622e97c4-d620-2ae1-2a47-a32e16a01492/602567988847.jpg/100x100bb.jpg",
+      "trackPrice": 1.29,
+      "releaseDate": "1975-10-31T12:00:00Z",
+      "trackTimeMillis": 354947,
+      "currency": "EUR",
+      "primaryGenreName": "Rock"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "song",
+      "trackId": 1139338814,
+      "artistName": "Panic! At the Disco",
+      "collectionName": "Suicide Squad (Original Motion Picture Soundtrack)",
+      "trackName": "Bohemian Rhapsody",
+      "trackPrice": -1.0,
+      "currency": "EUR",
+      "releaseDate": "not a date"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "song",
+      "artistName": "Unknown",
+      "trackName": "Item without identifier"
+    }
+  ]
+}

@@ -15,10 +15,18 @@ let package = Package(
     name: "SearchFeature",
     platforms: [.iOS(.v18)],
     products: [
-        .library(name: "SearchDomain", targets: ["SearchDomain"])
+        .library(name: "SearchDomain", targets: ["SearchDomain"]),
+        .library(name: "SearchData", targets: ["SearchData"])
     ],
     targets: [
         .target(name: "SearchDomain", swiftSettings: swiftSettings),
-        .testTarget(name: "SearchDomainTests", dependencies: ["SearchDomain"], swiftSettings: swiftSettings)
+        .target(name: "SearchData", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
+        .testTarget(name: "SearchDomainTests", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
+        .testTarget(
+            name: "SearchDataTests",
+            dependencies: ["SearchData"],
+            resources: [.process("Fixtures")],
+            swiftSettings: swiftSettings
+        )
     ]
 )
