@@ -14,9 +14,11 @@ public struct URLSessionHTTPClient: HTTPClient {
                 throw URLError(.badServerResponse)
             }
             return (data, httpResponse)
-        } catch let error as URLError where error.code == .cancelled {
+        } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
             // URLSession reports task cancellation as a URLError. Upper layers only
-            // need to know about Swift's structured cancellation.
+            // need to know about Swift's structured cancellation. A request cancelled
+            // by the system while the task is still alive stays a URLError, so it is
+            // reported as a failure instead of being silently ignored.
             throw CancellationError()
         }
     }
