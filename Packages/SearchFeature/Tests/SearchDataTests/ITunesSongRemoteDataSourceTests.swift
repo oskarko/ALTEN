@@ -60,6 +60,7 @@ struct ITunesSongRemoteDataSourceTests {
         #expect(song.price == Price(amount: Decimal(string: "1.29")!, currencyCode: "EUR"))
         #expect(song.artwork?.thumbnailURL.lastPathComponent == "100x100bb.jpg")
         #expect(song.artwork?.largeURL.lastPathComponent == "600x600bb.jpg")
+        #expect(song.artwork?.largeURL.deletingLastPathComponent() == song.artwork?.thumbnailURL.deletingLastPathComponent())
         #expect(song.storeURL?.host() == "music.apple.com")
     }
 
@@ -144,6 +145,28 @@ struct ITunesSongRemoteDataSourceTests {
         await #expect(throws: HTTPError.unacceptableStatusCode(statusCode)) {
             try await sut.searchSongs(term: "queen", page: 0)
         }
+    }
+
+    @Test
+    func `A malformed field only empties that field, not the whole response`() async throws {
+        let json = """
+        {"resultCount": 3, "results": [
+          {"trackId": 1, "trackName": "One", "artistName": "Artist", "artworkUrl100": "",
+           "trackViewUrl": 42, "trackPrice": "1.29", "currency": "EUR", "trackTimeMillis": "long"},
+          "not an item",
+          {"trackId": 2, "trackName": "Two", "artistName": "Artist", "collectionName": ["wrong type"]}
+        ]}
+        """
+        let sut = ITunesSongRemoteDataSource(httpClient: HTTPClientSpy(statusCode: 200, data: Data(json.utf8)))
+
+        let songs = try await sut.searchSongs(term: "queen", page: 0).songs
+
+        #expect(songs.map(\.id) == [1, 2])
+        #expect(songs[0].artwork == nil)
+        #expect(songs[0].storeURL == nil)
+        #expect(songs[0].price == nil)
+        #expect(songs[0].duration == nil)
+        #expect(songs[1].albumName == nil)
     }
 
     @Test

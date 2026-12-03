@@ -29,10 +29,10 @@ extension ITunesTrackDTO {
     /// Artwork URLs encode their size in the last path component ("100x100bb.jpg"),
     /// so a bigger version can be requested by rewriting it.
     private static func makeArtwork(from thumbnailURL: URL) -> Artwork {
-        let largeURLString = thumbnailURL.absoluteString.replacingOccurrences(of: "100x100", with: "600x600")
+        let largeFileName = thumbnailURL.lastPathComponent.replacingOccurrences(of: "100x100", with: "600x600")
         return Artwork(
             thumbnailURL: thumbnailURL,
-            largeURL: URL(string: largeURLString) ?? thumbnailURL
+            largeURL: thumbnailURL.deletingLastPathComponent().appending(path: largeFileName)
         )
     }
 }
