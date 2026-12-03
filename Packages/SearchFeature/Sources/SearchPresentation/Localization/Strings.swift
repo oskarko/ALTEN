@@ -34,7 +34,14 @@ nonisolated enum Strings {
         static let openInAppleMusic = resource("detail.openInAppleMusic", default: "Open in Apple Music")
     }
 
-    private static func resource(_ key: StaticString, default defaultValue: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, defaultValue: defaultValue, bundle: .atURL(Bundle.module.bundleURL))
+    /// The default value is a plain `String` on purpose: a `String.LocalizationValue`
+    /// parameter would make Xcode extract every English text as a key of its own,
+    /// next to the semantic keys the catalog is written with.
+    private static func resource(_ key: StaticString, default defaultValue: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            key,
+            defaultValue: String.LocalizationValue(defaultValue),
+            bundle: .atURL(Bundle.module.bundleURL)
+        )
     }
 }
