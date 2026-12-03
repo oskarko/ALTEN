@@ -16,16 +16,26 @@ struct SongDetailView: View {
                     .listRowInsets(EdgeInsets())
             }
 
-            Section("Details") {
+            Section {
                 ForEach(viewData.fields) { field in
-                    LabeledContent(field.label, value: field.value)
+                    LabeledContent {
+                        Text(field.value)
+                    } label: {
+                        Text(field.kind.label)
+                    }
                 }
+            } header: {
+                Text(Strings.Detail.section)
             }
 
             if let storeURL = viewData.storeURL {
                 Section {
                     Link(destination: storeURL) {
-                        Label("Open in Apple Music", systemImage: "arrow.up.forward.app")
+                        Label {
+                            Text(Strings.Detail.openInAppleMusic)
+                        } icon: {
+                            Image(systemName: "arrow.up.forward.app")
+                        }
                     }
                 }
             }

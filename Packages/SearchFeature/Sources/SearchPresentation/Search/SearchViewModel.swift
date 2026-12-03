@@ -10,7 +10,7 @@ public final class SearchViewModel {
         case loading
         case loaded(SearchResults)
         case empty(term: String)
-        case failed(message: String)
+        case failed(SearchFailure)
     }
 
     public var query = "" {
@@ -104,7 +104,7 @@ public final class SearchViewModel {
                 // Superseded by a newer search: nothing to show.
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.state = .failed(message: Self.message(for: error))
+                self?.state = .failed(SearchFailure(error))
             }
         }
     }
@@ -121,14 +121,4 @@ public final class SearchViewModel {
         state = .loaded(results)
     }
 
-    private static func message(for error: any Error) -> String {
-        switch error as? SongSearchError {
-        case .connectivity:
-            "Check your internet connection and try again."
-        case .serviceUnavailable:
-            "The music service is not available right now. Please try again later."
-        case .invalidResponse, nil:
-            "Something went wrong. Please try again."
-        }
-    }
 }

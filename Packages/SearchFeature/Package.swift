@@ -16,6 +16,7 @@ let uiSwiftSettings = swiftSettings + [.defaultIsolation(MainActor.self)]
 
 let package = Package(
     name: "SearchFeature",
+    defaultLocalization: "en",
     platforms: [.iOS(.v18)],
     products: [
         .library(name: "SearchDomain", targets: ["SearchDomain"]),
@@ -25,7 +26,12 @@ let package = Package(
     targets: [
         .target(name: "SearchDomain", swiftSettings: swiftSettings),
         .target(name: "SearchData", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
-        .target(name: "SearchPresentation", dependencies: ["SearchDomain"], swiftSettings: uiSwiftSettings),
+        .target(
+            name: "SearchPresentation",
+            dependencies: ["SearchDomain"],
+            resources: [.process("Resources")],
+            swiftSettings: uiSwiftSettings
+        ),
         .testTarget(name: "SearchDomainTests", dependencies: ["SearchDomain"], swiftSettings: swiftSettings),
         .testTarget(
             name: "SearchDataTests",

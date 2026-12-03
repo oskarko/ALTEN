@@ -20,6 +20,7 @@
 		700089BDD6E5AE44C10549CC /* SearchFeature */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SearchFeature; path = Packages/SearchFeature; sourceTree = SOURCE_ROOT; };
 		996C1AE41A38836850674D08 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D71806F72615F5FFFF54C402 /* ALTEN.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ALTEN.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0877FC7969642A854D48E51 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EB6F0ABF4146013FA0C8C745 /* ALTENApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ALTENApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -51,6 +52,7 @@
 			children = (
 				EB6F0ABF4146013FA0C8C745 /* ALTENApp.swift */,
 				3312D1AD360C9A2326F0A876 /* CompositionRoot.swift */,
+				E0877FC7969642A854D48E51 /* Info.plist */,
 				8B968EFE9AABE0587C528AD7 /* Resources */,
 			);
 			path = App;
@@ -169,6 +171,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ALTEN;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -318,6 +321,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ALTEN;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

@@ -16,10 +16,12 @@ struct PaginationFooter: View {
             spinner
         case .failed:
             VStack(spacing: 8) {
-                Text("Couldn't load more results.")
+                Text(Strings.Search.nextPageFailure)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Button("Try Again", action: loadNextPage)
+                Button(action: loadNextPage) {
+                    Text(Strings.Search.retry)
+                }
                     .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity)
@@ -32,7 +34,7 @@ struct PaginationFooter: View {
 
     private var spinner: some View {
         ProgressView()
-            .accessibilityLabel("Loading more results")
+            .accessibilityLabel(Text(Strings.Search.loadingNextPage))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .listRowSeparator(.hidden)

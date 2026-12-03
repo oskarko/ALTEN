@@ -5,10 +5,14 @@ import SearchDomain
 /// from the view, so it can be unit tested with a fixed locale.
 struct SongDetailViewData: Equatable {
     struct Field: Identifiable, Equatable {
-        let label: String
+        enum Kind: Equatable {
+            case album, genre, releaseDate, duration, price
+        }
+
+        let kind: Kind
         let value: String
 
-        var id: String { label }
+        var id: Kind { kind }
     }
 
     let title: String
@@ -23,15 +27,15 @@ struct SongDetailViewData: Equatable {
         artworkURL = song.artwork?.largeURL
         storeURL = song.storeURL
 
-        let candidates: [(String, String?)] = [
-            ("Album", song.albumName),
-            ("Genre", song.genre),
-            ("Released", song.releaseDate.map { Self.formatReleaseDate($0, locale: locale) }),
-            ("Duration", song.duration.map { Self.formatDuration($0, locale: locale) }),
-            ("Price", song.price.map { $0.amount.formatted(.currency(code: $0.currencyCode).locale(locale)) })
+        let candidates: [(Field.Kind, String?)] = [
+            (.album, song.albumName),
+            (.genre, song.genre),
+            (.releaseDate, song.releaseDate.map { Self.formatReleaseDate($0, locale: locale) }),
+            (.duration, song.duration.map { Self.formatDuration($0, locale: locale) }),
+            (.price, song.price.map { $0.amount.formatted(.currency(code: $0.currencyCode).locale(locale)) })
         ]
-        fields = candidates.compactMap { label, value in
-            value.map { Field(label: label, value: $0) }
+        fields = candidates.compactMap { kind, value in
+            value.map { Field(kind: kind, value: $0) }
         }
     }
 
@@ -48,5 +52,17 @@ struct SongDetailViewData: Equatable {
         calendar.timeZone = .gmt
         let style = Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar, timeZone: .gmt)
         return date.formatted(style)
+    }
+}
+
+extension SongDetailViewData.Field.Kind {
+    var label: LocalizedStringResource {
+        switch self {
+        case .album: Strings.Detail.album
+        case .genre: Strings.Detail.genre
+        case .releaseDate: Strings.Detail.released
+        case .duration: Strings.Detail.duration
+        case .price: Strings.Detail.price
+        }
     }
 }

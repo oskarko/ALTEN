@@ -1,3 +1,4 @@
+import Foundation
 @testable import SearchPresentation
 import SearchDomain
 import Testing
@@ -51,17 +52,18 @@ struct SearchViewModelTests {
         #expect(sut.state == .empty(term: "zzqqxx"))
     }
 
-    @Test(arguments: [SongSearchError.connectivity, .serviceUnavailable, .invalidResponse])
-    func `Shows a message when the search fails`(error: SongSearchError) async throws {
+    @Test(arguments: [
+        (SongSearchError.connectivity as any Error, SearchFailure.connectivity),
+        (SongSearchError.serviceUnavailable as any Error, .serviceUnavailable),
+        (SongSearchError.invalidResponse as any Error, .unknown),
+        (URLError(.badURL) as any Error, .unknown)
+    ])
+    func `Explains why the search failed`(error: any Error, expectedFailure: SearchFailure) async {
         await useCase.setResult(.failure(error), for: "queen")
 
         let sut = await makeSUT(showingResultsFor: "queen")
 
-        guard case .failed(let message) = sut.state else {
-            Issue.record("Expected a failed state, got \(sut.state)")
-            return
-        }
-        #expect(!message.isEmpty)
+        #expect(sut.state == .failed(expectedFailure))
     }
 
     @Test

@@ -32,11 +32,11 @@ struct SongDetailViewDataTests {
         #expect(sut.artworkURL?.lastPathComponent == "600x600bb.jpg")
         #expect(sut.storeURL == URL(string: "https://music.apple.com/song"))
         #expect(sut.fields == [
-            .init(label: "Album", value: "A Night at the Opera"),
-            .init(label: "Genre", value: "Rock"),
-            .init(label: "Released", value: "October 31, 1975"),
-            .init(label: "Duration", value: "5:54"),
-            .init(label: "Price", value: "€1.29")
+            .init(kind: .album, value: "A Night at the Opera"),
+            .init(kind: .genre, value: "Rock"),
+            .init(kind: .releaseDate, value: "October 31, 1975"),
+            .init(kind: .duration, value: "5:54"),
+            .init(kind: .price, value: "€1.29")
         ])
     }
 
@@ -46,7 +46,7 @@ struct SongDetailViewDataTests {
 
         let sut = SongDetailViewData(song: song, locale: locale)
 
-        #expect(sut.fields == [.init(label: "Genre", value: "Pop")])
+        #expect(sut.fields == [.init(kind: .genre, value: "Pop")])
         #expect(sut.artworkURL == nil)
         #expect(sut.storeURL == nil)
     }

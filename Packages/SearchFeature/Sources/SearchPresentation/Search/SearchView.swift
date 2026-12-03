@@ -11,14 +11,14 @@ public struct SearchView: View {
     public var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Music Search")
+                .navigationTitle(Text(Strings.Search.title))
                 .navigationDestination(for: Song.self) { song in
                     SongDetailView(song: song)
                 }
                 .searchable(
                     text: $viewModel.query,
                     placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Songs, artists or albums"
+                    prompt: Text(Strings.Search.prompt)
                 )
                 .onSubmit(of: .search) {
                     viewModel.submit()
@@ -32,25 +32,35 @@ public struct SearchView: View {
     private var content: some View {
         switch viewModel.state {
         case .idle:
-            ContentUnavailableView(
-                "Search for music",
-                systemImage: "music.note.list",
-                description: Text("Type the name of a song, an artist or an album.")
-            )
+            ContentUnavailableView {
+                Label {
+                    Text(Strings.Search.idleTitle)
+                } icon: {
+                    Image(systemName: "music.note.list")
+                }
+            } description: {
+                Text(Strings.Search.idleMessage)
+            }
         case .loading:
             ProgressView()
                 .controlSize(.large)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty(let term):
             ContentUnavailableView.search(text: term)
-        case .failed(let message):
+        case .failed(let failure):
             ContentUnavailableView {
-                Label("Search failed", systemImage: "exclamationmark.triangle")
+                Label {
+                    Text(Strings.Search.failureTitle)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
             } description: {
-                Text(message)
+                Text(failure.message)
             } actions: {
-                Button("Try Again") {
+                Button {
                     viewModel.retry()
+                } label: {
+                    Text(Strings.Search.retry)
                 }
                 .buttonStyle(.borderedProminent)
             }
