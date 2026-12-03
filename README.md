@@ -1,6 +1,18 @@
 # ALTEN – Prueba técnica iOS
 
+[![CI](https://github.com/oskarko/ALTEN/actions/workflows/ci.yml/badge.svg)](https://github.com/oskarko/ALTEN/actions/workflows/ci.yml)
+![Swift 6.4](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
+![iOS 18+](https://img.shields.io/badge/iOS-18%2B-000000?logo=apple&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
+![Swift Testing](https://img.shields.io/badge/tests-Swift%20Testing-34C759)
+
 App de iOS en SwiftUI que busca canciones en la **iTunes Search API** y muestra el detalle de cada resultado. Está construida sobre Clean Architecture (Data / Domain / Presentation), con Swift Concurrency, cancelación de búsquedas, caché en memoria con caducidad, paginación con scroll infinito y la interfaz en inglés y español.
+
+<p align="center">
+  <img src="docs/screenshots/idle.png" width="250" alt="Pantalla de búsqueda vacía">
+  <img src="docs/screenshots/list.png" width="250" alt="Resultados de la búsqueda">
+  <img src="docs/screenshots/detail.png" width="250" alt="Detalle de una canción">
+</p>
 
 ## API elegida
 
